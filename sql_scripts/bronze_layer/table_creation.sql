@@ -252,7 +252,7 @@ Once again, some column names had to be changed
 
 CREATE TABLE bronze.primary_key_master_table
 	(
-	trial_date DATE,
+	trial_date VARCHAR(50), -- had to change this to varchar as I was getting an error when trying to load the dates, we can tranform it into a date in the silver layer
 	tank INT,
 	dph INT,
 	treatment VARCHAR(50),
