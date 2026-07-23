@@ -256,5 +256,6 @@ CREATE TABLE bronze.primary_key_master_table
 	tank INT,
 	dph INT,
 	treatment VARCHAR(50),
-	trial_code VARCHAR(50)
+	trial_code VARCHAR(50),
+	project_code VARCHAR(50)
 	)
