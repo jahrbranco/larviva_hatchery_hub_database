@@ -5,10 +5,10 @@ This were the queries used to create the bronze layer tables. This can be execut
 To make it faster to create the column names, open the csv file with the notepad and copy the first row
 which has the column names used in the excel file.
 
-It is also useful to open que files in excel to easily see what type of dat is in each column.
+It is also useful to open the files in excel to see what type of data is in each column.
 
 The notepad is also very useful to replace ";" with "," or even to replace it with " INT," which was very
-handy when creating the MAX table. It saved a lot of time
+handy when creating the MAX table.
 ============================================================================================================
 */
 
