@@ -118,8 +118,8 @@ Once again, some column names had to be changed
 CREATE TABLE bronze.length_master_table
 	(
 	sampling_date DATE,
-	tank INT,
-	larvae_length INT
+	tank VARCHAR(50),
+	larvae_length DECIMAL(6,3)
 	)
 
 GO
@@ -134,11 +134,11 @@ Once again, some column names had to be changed
 CREATE TABLE bronze.weight_master_table
 	(
 	sampling_date DATE,
-	tank INT,
-	empty_tray INT,
+	tank VARCHAR(50),
+	empty_tray DECIMAL(6,4),
 	number_of_larvae INT,
-	tray_with_larvae INT,
-	pooled_wet_weight INT
+	tray_with_larvae DECIMAL(6,4),
+	pooled_wet_weight DECIMAL(6,4)
 	)
 
 GO
@@ -153,41 +153,41 @@ Once again, some column names had to be changed
 CREATE TABLE bronze.max_master_table
 	(feeding_date DATE,
 	on_off VARCHAR(50),
-	tank INT,
-	h9  INT,
-	h10  INT,
-	h11  INT,
-	h12  INT,
-	h13  INT,
-	h14  INT,
-	h15  INT,
-	h16  INT,
-	h17  INT,
-	h18  INT,
-	h19  INT,
-	h20  INT,
-	h21  INT,
-	h22  INT,
-	h23  INT,
-	h0  INT,
-	h1  INT,
-	h2  INT,
-	h3  INT,
-	h4  INT,
-	h5  INT,
-	h6  INT,
-	h7  INT,
-	h8  INT,
-	desired_feed  INT,
-	extra_amount  INT,
-	remaining  INT,
-	fed_by_hand  INT,
+	tank VARCHAR(50),
+	h9  DECIMAL(6,3),
+	h10  DECIMAL(6,3),
+	h11  DECIMAL(6,3),
+	h12  DECIMAL(6,3),
+	h13  DECIMAL(6,3),
+	h14  DECIMAL(6,3),
+	h15  DECIMAL(6,3),
+	h16  DECIMAL(6,3),
+	h17  DECIMAL(6,3),
+	h18  DECIMAL(6,3),
+	h19  DECIMAL(6,3),
+	h20  DECIMAL(6,3),
+	h21  DECIMAL(6,3),
+	h22  DECIMAL(6,3),
+	h23  DECIMAL(6,3),
+	h0  DECIMAL(6,3),
+	h1  DECIMAL(6,3),
+	h2  DECIMAL(6,3),
+	h3  DECIMAL(6,3),
+	h4  DECIMAL(6,3),
+	h5  DECIMAL(6,3),
+	h6  DECIMAL(6,3),
+	h7  DECIMAL(6,3),
+	h8  DECIMAL(6,3),
+	desired_feed  DECIMAL(6,3),
+	extra_amount  DECIMAL(6,3),
+	remaining  DECIMAL(6,3),
+	fed_by_hand  DECIMAL(6,3),
 	feed_type  VARCHAR(50),
 	size1  VARCHAR(50),
 	size2  VARCHAR(50),
 	percentage_1  INT,
 	percentage_2  INT,
-	mg_per_shot_corrected  INT,
+	mg_per_shot_corrected  DECIMAL(6,3),
 	F9  INT,
 	F10  INT,
 	F11  INT,
@@ -213,7 +213,6 @@ CREATE TABLE bronze.max_master_table
 	F7  INT,
 	F8 INT
 	)
-
 GO
 
 
@@ -230,7 +229,7 @@ CREATE TABLE bronze.morts_som_master_table
 	deads INT,
 	alive INT,
 	sampled INT,
-	faeces_percentage INT,
+	faeces_percentage DECIMAL(6,3),
 	time1 TIME,
 	dph1 INT,
 	time2 TIME,
@@ -252,7 +251,7 @@ Once again, some column names had to be changed
 
 CREATE TABLE bronze.primary_key_master_table
 	(
-	trial_date VARCHAR(50), -- had to change this to varchar as I was getting an error when trying to load the dates, we can tranform it into a date in the silver layer
+	trial_date DATE,
 	tank INT,
 	dph INT,
 	treatment VARCHAR(50),
