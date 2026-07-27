@@ -1,0 +1,124 @@
+/*
+============================================================================================================
+This query is used to create the tables in the silver layer. Some data transformation has been done from
+the bronze layer to the silver layer, and some columns have been removed. I chose to upload as much information
+as possible to the bronze player even if we don't use it. Then it is already in the database and in the future
+we can use it if we see fit
+============================================================================================================
+*/
+
+
+
+/*
+ALF MASTER SILVER TABLE CREATION
+	This table suffered major transformations from the bronze layer to the silver layer
+as all tanks had to be converted into rows instead of columns 
+*/
+CREATE TABLE silver.alf_master_table
+	(
+	feeding_date DATE,
+	tank VARCHAR(50),
+	artemia_type VARCHAR(50),
+	quantity_per_dose DECIMAL(25,3)
+	)
+
+GO
+
+
+/*
+GC MASTER TABLE CREATION
+*/
+
+CREATE TABLE silver.gc_master_table
+	(
+	gc_date DATE,
+	tank INT,
+	larvae INT,
+	rot INT,
+	art INT,
+	md INT,
+	sbi VARCHAR(50),
+	blf VARCHAR(50),
+	leftovers INT
+	)
+
+GO
+
+
+/*
+LENGTH MASTER TABLE CREATION
+*/
+
+CREATE TABLE silver.length_master_table
+	(
+	sampling_date DATE,
+	tank VARCHAR(50),
+	larvae_length DECIMAL(6,3)
+	)
+
+GO
+
+
+/*
+WEIGTH MASTER TABLE CREATION
+*/
+
+CREATE TABLE silver.weight_master_table
+	(
+	sampling_date DATE,
+	tank VARCHAR(50),
+	empty_tray DECIMAL(6,4),
+	number_of_larvae INT,
+	tray_with_larvae DECIMAL(6,4),
+	pooled_wet_weight DECIMAL(6,4)
+	)
+
+GO
+
+
+/*
+MAX MASTER TABLE CREATION
+*/
+
+CREATE TABLE silver.max_master_table
+	(feeding_date DATE,
+	tank VARCHAR(50),
+	desired_feed  DECIMAL(6,3),
+	extra_amount  DECIMAL(6,3),
+	remaining  DECIMAL(6,3),
+	fed_by_hand  DECIMAL(6,3)
+	)
+GO
+
+
+/*
+MORTALITIES AND SHIT-O-METER MASTER TABLE CREATION
+
+*/
+
+CREATE TABLE silver.morts_som_master_table
+	(
+	morts_date DATE,
+	tank INT,
+	deads INT,
+	alive INT,
+	sampled INT,
+	faeces_percentage DECIMAL(6,3)
+	)
+
+GO
+
+
+/*
+PRIMARY KEY MASTER TABLE CREATION
+*/
+
+CREATE TABLE silver.primary_key_master_table
+	(
+	trial_date DATE,
+	tank INT,
+	dph INT,
+	treatment VARCHAR(50),
+	trial_code VARCHAR(50),
+	project_code VARCHAR(50)
+	)
