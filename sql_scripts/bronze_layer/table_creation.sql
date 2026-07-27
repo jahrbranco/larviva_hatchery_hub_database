@@ -178,7 +178,7 @@ CREATE TABLE bronze.max_master_table
 	h6  DECIMAL(6,3),
 	h7  DECIMAL(6,3),
 	h8  DECIMAL(6,3),
-	desired_feed  DECIMAL(6,3),
+	desired_feed  DECIMAL(38,3),
 	extra_amount  DECIMAL(6,3),
 	remaining  DECIMAL(6,3),
 	fed_by_hand  DECIMAL(6,3),
