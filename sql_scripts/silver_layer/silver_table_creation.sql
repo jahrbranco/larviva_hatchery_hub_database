@@ -37,7 +37,7 @@ CREATE TABLE silver.gc_master_table
 	rot INT,
 	art INT,
 	md INT,
-	sbi VARCHAR(50),
+	sbi INT,
 	blf VARCHAR(50),
 	leftovers INT
 	)
