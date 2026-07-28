@@ -184,11 +184,12 @@ SELECT
 FROM bronze.morts_som_master_table
 
 /*============================================
-       MORTALITIES AND SOM SILVER TABLE
+           PRIMARY KEY SILVER TABLE
 ============================================*/
 
 TRUNCATE TABLE silver.primary_key_master_table
 INSERT INTO silver.primary_key_master_table(
+	pk,
 	trial_date,
 	tank,
 	dph,
@@ -196,7 +197,13 @@ INSERT INTO silver.primary_key_master_table(
 	trial_code,
 	project_code)
 
-SELECT *
+SELECT
+	CONCAT(trial_date, tank) AS pk,
+	tank,
+	dph,
+	treatment,
+	trial_code,
+	project_code
 FROM bronze.primary_key_master_table
 
 /*============================================
