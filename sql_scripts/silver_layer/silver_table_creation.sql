@@ -14,8 +14,10 @@ ALF MASTER SILVER TABLE CREATION
 	This table suffered major transformations from the bronze layer to the silver layer
 as all tanks had to be converted into rows instead of columns 
 */
+DROP TABLE silver.alf_master_table
 CREATE TABLE silver.alf_master_table
 	(
+	pk VARCHAR(50),
 	feeding_date DATE,
 	tank VARCHAR(50),
 	artemia_type VARCHAR(50),
@@ -28,9 +30,10 @@ GO
 /*
 GC MASTER TABLE CREATION
 */
-
+DROP TABLE silver.gc_master_table
 CREATE TABLE silver.gc_master_table
 	(
+	pk VARCHAR(50),
 	gc_date DATE,
 	tank INT,
 	larvae INT,
@@ -48,9 +51,10 @@ GO
 /*
 LENGTH MASTER TABLE CREATION
 */
-
+DROP TABLE silver.length_master_table
 CREATE TABLE silver.length_master_table
 	(
+	pk VARCHAR(50),
 	sampling_date DATE,
 	tank VARCHAR(50),
 	larvae_length DECIMAL(6,3)
@@ -62,9 +66,10 @@ GO
 /*
 WEIGTH MASTER TABLE CREATION
 */
-
+DROP TABLE silver.weight_master_table
 CREATE TABLE silver.weight_master_table
 	(
+	pk VARCHAR(50),
 	sampling_date DATE,
 	tank VARCHAR(50),
 	empty_tray DECIMAL(6,4),
@@ -79,9 +84,11 @@ GO
 /*
 MAX MASTER TABLE CREATION
 */
-
+DROP TABLE silver.max_master_table
 CREATE TABLE silver.max_master_table
-	(feeding_date DATE,
+	(
+	pk VARCHAR(50),
+	feeding_date DATE,
 	tank VARCHAR(50),
 	desired_feed  DECIMAL(6,3),
 	extra_amount  DECIMAL(6,3),
@@ -93,11 +100,12 @@ GO
 
 /*
 MORTALITIES AND SHIT-O-METER MASTER TABLE CREATION
-
 */
 
+DROP TABLE silver.morts_som_master_table
 CREATE TABLE silver.morts_som_master_table
 	(
+	pk VARCHAR(50),
 	morts_date DATE,
 	tank INT,
 	deads INT,
@@ -113,6 +121,7 @@ GO
 PRIMARY KEY MASTER TABLE CREATION
 */
 
+DROP TABLE silver.primary_key_master_table
 CREATE TABLE silver.primary_key_master_table
 	(
 	pk VARCHAR(50),
