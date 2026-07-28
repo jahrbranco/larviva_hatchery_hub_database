@@ -180,7 +180,7 @@ SELECT
 	CASE WHEN sampled IS NULL THEN 0
 		 ELSE sampled
 	END sampled,
-	ROUND((faeces_percentage * 100),0) AS faeces_percentage
+	(faeces_percentage * 100) AS faeces_percentage
 FROM bronze.morts_som_master_table
 
 /*============================================
