@@ -62,12 +62,14 @@ WITH CTE_pivoted_alf_qnty AS(
 ============================================*/
 
 INSERT INTO silver.alf_master_table (
+	pk,
 	feeding_date,
 	tank,
 	artemia_type,
 	quantity_per_dose)
 
 SELECT
+	CONCAT(feeding_date,tank_from_type) AS pk,
 	feeding_date,
 	tank_from_type,
 	CASE
@@ -86,6 +88,7 @@ ORDER BY feeding_date,tank_from_type
 ============================================*/
 TRUNCATE TABLE silver.gc_master_table
 INSERT INTO silver.gc_master_table (
+	pk,
 	gc_date,
 	tank,
 	larvae,
@@ -97,6 +100,7 @@ INSERT INTO silver.gc_master_table (
 	leftovers)
 
 SELECT 
+	CONCAT(gc_date,tank) AS pk,
 	gc_date,
 	tank,
 	larvae,
@@ -121,11 +125,16 @@ WHERE rot IS NOT NULL OR art IS NOT NULL OR md IS NOT NULL -- The gc file always
 
 TRUNCATE TABLE silver.length_master_table
 INSERT INTO silver.length_master_table(
+	pk,
 	sampling_date,
 	tank,
 	larvae_length)
 
-SELECT *
+SELECT 
+	CONCAT(sampling_date, tank) AS pk,
+	sampling_date,
+	tank,
+	larvae_length
 FROM bronze.length_master_table
 
 /*============================================
@@ -134,6 +143,7 @@ FROM bronze.length_master_table
 
 TRUNCATE TABLE silver.max_master_table
 INSERT INTO silver.max_master_table(
+	pk,
 	feeding_date,
 	tank,
 	desired_feed,
@@ -142,6 +152,7 @@ INSERT INTO silver.max_master_table(
 	fed_by_hand)
 
 SELECT 	
+	CONCAT(feeding_date, SUBSTRING(TRIM(tank),3,len(tank))) AS pk,
 	feeding_date,
 	SUBSTRING(TRIM(tank),3,len(tank)) AS tank,
 	desired_feed,
@@ -161,6 +172,7 @@ WHERE on_off = 'ON' AND desired_feed IS NOT NULL AND desired_feed != 0 -- this e
 
 TRUNCATE TABLE silver.morts_som_master_table
 INSERT INTO silver.morts_som_master_table(
+	pk,
 	morts_date,
 	tank,
 	deads,
@@ -169,6 +181,7 @@ INSERT INTO silver.morts_som_master_table(
 	faeces_percentage)
 
 SELECT
+	CONCAT(morts_date,tank) AS pk,
 	morts_date,
 	tank,
 	CASE WHEN deads IS NULL THEN 0
@@ -213,6 +226,7 @@ FROM bronze.primary_key_master_table
 
 TRUNCATE TABLE silver.weight_master_table
 INSERT INTO silver.weight_master_table(
+	pk,
 	sampling_date,
 	tank,
 	empty_tray,
@@ -220,7 +234,14 @@ INSERT INTO silver.weight_master_table(
 	tray_with_larvae,
 	pooled_wet_weight)
 
-SELECT *
+SELECT
+	CONCAT(sampling_date,tank) AS pk,
+	sampling_date,
+	tank,
+	empty_tray,
+	number_of_larvae,
+	tray_with_larvae,
+	pooled_wet_weight
 FROM bronze.weight_master_table
 WHERE empty_tray IS NOT NULL AND tray_with_larvae IS NOT NULL
 
