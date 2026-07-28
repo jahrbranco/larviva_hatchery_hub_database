@@ -1,0 +1,219 @@
+/*=====================================================================================
+This script creates and alters the STORED PROCEDURE that loads and transforms all data 
+from the bronze layer tables into the silver layer tables.
+Whenever we want to upload new data, we just need to write'EXEC silver.load_larviva'.
+
+I did not write the loading times of each table as I was getting problems withe the CTEs
+=====================================================================================*/
+
+CREATE OR ALTER PROCEDURE silver.load_larviva AS
+BEGIN 
+WITH CTE_pivoted_alf_qnty AS( 
+	SELECT
+		feeding_date,
+		feeding_time,
+		SUBSTRING(TRIM(tank),5,len(tank)) AS tank_from_qnt,
+		quantity
+	FROM bronze.alf_master_table
+	UNPIVOT (
+			quantity FOR tank in (qnty1, qnty2, qnty3, qnty4, qnty5, qnty6, qnty7, qnty8, qnty9, qnty10, qnty11, qnty12, qnty13, qnty14, qnty15, qnty16, qnty17, qnty18, qnty19, qnty20, qnty21, qnty22, qnty23, qnty24, qnty25, qnty26, qnty27, qnty28)
+				) AS t )
+
+, CTE_pivoted_alf_type AS(
+	SELECT
+		feeding_date,
+		feeding_time,
+		SUBSTRING(TRIM(tank),5,len(tank)) AS tank_from_type,
+		type	
+	FROM bronze.alf_master_table
+	UNPIVOT (
+		type FOR tank in (type1, type2, type3, type4, type5, type6, type7, type8, type9, type10, type11, type12, type13, type14, type15, type16, type17, type18, type19, type20, type21, type22, type23, type24, type25, type26, type27, type28)
+			) AS t)
+
+, CTE_pivoted_alf_qnty_pk AS(
+	SELECT
+		CONCAT(feeding_date,feeding_time,tank_from_qnt) AS alf_id,
+		feeding_date,
+		tank_from_qnt,
+		quantity
+	FROM CTE_pivoted_alf_qnty)
+
+, CTE_pivoted_alf_type_pk AS(
+	SELECT
+		CONCAT(feeding_date,feeding_time,tank_from_type) AS alf_id,
+			feeding_date,
+			tank_from_type,
+			type
+	FROM CTE_pivoted_alf_type)
+
+, CTE_alf_master_pivot AS(
+	SELECT
+		tpk.feeding_date,
+		tpk.tank_from_type,
+		tpk.type,
+		qpk.quantity
+	FROM CTE_pivoted_alf_type_pk AS tpk
+	LEFT JOIN CTE_pivoted_alf_qnty_pk AS qpk
+	ON tpk.alf_id = qpk.alf_id 
+)
+
+/*============================================
+               ALF SILVER TABLE
+============================================*/
+
+INSERT INTO silver.alf_master_table (
+	feeding_date,
+	tank,
+	artemia_type,
+	quantity_per_dose)
+
+SELECT
+	feeding_date,
+	tank_from_type,
+	CASE
+         WHEN type LIKE '%A1%' THEN 'EG'
+         WHEN type LIKE '%A0%' THEN 'AF'
+         WHEN type IS NULL THEN 'NO ARTEMIA'
+         ELSE 'EG'
+	END artemia_type,
+	quantity
+FROM CTE_alf_master_pivot
+WHERE quantity IS NOT NULL
+ORDER BY feeding_date,tank_from_type
+
+/*============================================
+               GC SILVER TABLE
+============================================*/
+TRUNCATE TABLE silver.gc_master_table
+INSERT INTO silver.gc_master_table (
+	gc_date,
+	tank,
+	larvae,
+	rot,
+	art,
+	md,
+	sbi,
+	blf,
+	leftovers)
+
+SELECT 
+	gc_date,
+	tank,
+	larvae,
+	rot,
+	art,
+	md,
+	CASE WHEN sbi = 'NO' THEN 0
+		 WHEN sbi = 'YES' THEN 1
+		 ELSE sbi
+	END sbi,
+	CASE WHEN blf = 'YES' THEN 'BEFORE LF'
+		 WHEN blf = 'NO' THEN 'AFTER LF'
+		 ELSE blf
+	END blf,
+	leftovers
+FROM bronze.gc_master_table
+WHERE rot IS NOT NULL OR art IS NOT NULL OR md IS NOT NULL -- The gc file always had 50 rows of larvae, so here we are removing the rows without larvae, i.e, 0 rots, 0 art and 0 md
+
+/*============================================
+               LENGTH SILVER TABLE
+============================================*/
+
+TRUNCATE TABLE silver.length_master_table
+INSERT INTO silver.length_master_table(
+	sampling_date,
+	tank,
+	larvae_length)
+
+SELECT *
+FROM bronze.length_master_table
+
+/*============================================
+               MAX SILVER TABLE
+============================================*/
+
+TRUNCATE TABLE silver.max_master_table
+INSERT INTO silver.max_master_table(
+	feeding_date,
+	tank,
+	desired_feed,
+	extra_amount,
+	remaining,
+	fed_by_hand)
+
+SELECT 	
+	feeding_date,
+	SUBSTRING(TRIM(tank),3,len(tank)) AS tank,
+	desired_feed,
+	extra_amount,
+	CASE WHEN remaining IS NULL THEN 0
+		 ELSE remaining
+	END remaining,
+	CASE WHEN fed_by_hand IS NULL THEN 0
+		 ELSE fed_by_hand
+	END fed_by_hand
+FROM bronze.max_master_table
+WHERE on_off = 'ON' AND desired_feed IS NOT NULL AND desired_feed != 0 -- this eliminates the tanks that were not in use
+
+/*============================================
+       MORTALITIES AND SOM SILVER TABLE
+============================================*/
+
+TRUNCATE TABLE silver.morts_som_master_table
+INSERT INTO silver.morts_som_master_table(
+	morts_date,
+	tank,
+	deads,
+	alive,
+	sampled,
+	faeces_percentage)
+
+SELECT
+	morts_date,
+	tank,
+	CASE WHEN deads IS NULL THEN 0
+		 ELSE deads
+	END deads,
+	CASE WHEN alive IS NULL THEN 0
+		 ELSE alive
+	END alive,
+	CASE WHEN sampled IS NULL THEN 0
+		 ELSE sampled
+	END sampled,
+	ROUND((faeces_percentage * 100),0) AS faeces_percentage
+FROM bronze.morts_som_master_table
+
+/*============================================
+       MORTALITIES AND SOM SILVER TABLE
+============================================*/
+
+TRUNCATE TABLE silver.primary_key_master_table
+INSERT INTO silver.primary_key_master_table(
+	trial_date,
+	tank,
+	dph,
+	treatment,
+	trial_code,
+	project_code)
+
+SELECT *
+FROM bronze.primary_key_master_table
+
+/*============================================
+             WEIGHT SILVER TABLE
+============================================*/
+
+TRUNCATE TABLE silver.weight_master_table
+INSERT INTO silver.weight_master_table(
+	sampling_date,
+	tank,
+	empty_tray,
+	number_of_larvae,
+	tray_with_larvae,
+	pooled_wet_weight)
+
+SELECT *
+FROM bronze.weight_master_table
+WHERE empty_tray IS NOT NULL AND tray_with_larvae IS NOT NULL
+
+END
