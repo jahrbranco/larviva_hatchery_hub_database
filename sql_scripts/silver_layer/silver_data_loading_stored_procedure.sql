@@ -199,6 +199,7 @@ INSERT INTO silver.primary_key_master_table(
 
 SELECT
 	CONCAT(trial_date, tank) AS pk,
+	trial_date,
 	tank,
 	dph,
 	treatment,
