@@ -115,6 +115,7 @@ PRIMARY KEY MASTER TABLE CREATION
 
 CREATE TABLE silver.primary_key_master_table
 	(
+	pk VARCHAR(50),
 	trial_date DATE,
 	tank INT,
 	dph INT,
