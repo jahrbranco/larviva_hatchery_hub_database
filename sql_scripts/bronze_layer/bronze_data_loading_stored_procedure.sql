@@ -21,7 +21,7 @@ BEGIN
 		PRINT '======================'
 
 
----------ALF KEY TABLE---------
+---------ALF TABLE---------
 	SET @start_time = GETDATE(); --this step and lines 37 and 38 are just to calculate the duration of each loading and see where we might have a bottleneck
 	PRINT '>> Truncating table: bronze.alf_master_table';
 	TRUNCATE TABLE bronze.alf_master_table; -- this deletes all existing data in the table
