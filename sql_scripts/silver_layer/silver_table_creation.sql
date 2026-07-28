@@ -103,7 +103,7 @@ CREATE TABLE silver.morts_som_master_table
 	deads INT,
 	alive INT,
 	sampled INT,
-	faeces_percentage DECIMAL(6,3)
+	faeces_percentage DECIMAL(6,1)
 	)
 
 GO
