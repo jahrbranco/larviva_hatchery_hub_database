@@ -21,7 +21,7 @@ BEGIN
 		PRINT '======================'
 
 
----------ALF TABLE---------
+---------ALF KEY TABLE---------
 	SET @start_time = GETDATE(); --this step and lines 37 and 38 are just to calculate the duration of each loading and see where we might have a bottleneck
 	PRINT '>> Truncating table: bronze.alf_master_table';
 	TRUNCATE TABLE bronze.alf_master_table; -- this deletes all existing data in the table
@@ -37,7 +37,8 @@ BEGIN
 
 	SET @end_time = GETDATE();
 	PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
-
+	PRINT '
+		';
 
 ---------GC TABLE---------
 	SET @start_time = GETDATE();
@@ -55,7 +56,8 @@ BEGIN
 
 	SET @end_time = GETDATE();
 	PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
-
+	PRINT '
+		';
 
 ---------LENGTH TABLE---------
 	SET @start_time = GETDATE();
@@ -73,7 +75,8 @@ BEGIN
 
 	SET @end_time = GETDATE();
 	PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
-
+	PRINT '
+		';
 
 ---------MAX TABLE---------
 	SET @start_time = GETDATE();
@@ -91,7 +94,8 @@ BEGIN
 
 	SET @end_time = GETDATE();
 	PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
-
+	PRINT '
+		';
 
 ---------MORTALITIES AND SOM TABLE---------
 	SET @start_time = GETDATE();
@@ -109,7 +113,8 @@ BEGIN
 
 	SET @end_time = GETDATE();
 	PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
-
+	PRINT '
+		';
 
 ---------PRIMARY KEY TABLE---------
 	SET @start_time = GETDATE();
@@ -127,6 +132,8 @@ BEGIN
 
 	SET @end_time = GETDATE();
 	PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
+	PRINT '
+		';
 
 ---------WEIGHT TABLE---------
 	SET @start_time = GETDATE();
@@ -144,13 +151,16 @@ BEGIN
 
 	SET @end_time = GETDATE();
 	PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
-
+	PRINT '
+		';
 
 -----------BRONZE LAYER LOADING END ----------------------
 	SET @bronze_end_time = GETDATE();
-		PRINT '======================';
+		PRINT '=======================================================';
 		PRINT 'Total Bronze layer loading time :'+ CAST(DATEDIFF(second, @bronze_start_time, @bronze_end_time) AS NVARCHAR)+' seconds';
-		PRINT '======================';
+		PRINT '=======================================================';
+		PRINT '
+		';
 	END TRY
 	BEGIN CATCH -- this part will only run if SQL failed to execute the previous TRY
 		PRINT '!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!';
