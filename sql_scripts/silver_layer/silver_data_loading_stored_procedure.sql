@@ -135,9 +135,15 @@ BEGIN
 			gc_date,
 			tank,
 			larvae,
-			rot,
-			art,
-			md,
+			CASE WHEN rot IS NULL THEN 0
+				 ELSE rot
+			END rot,
+			CASE WHEN art IS NULL THEN 0
+				 ELSE art
+			END art,
+			CASE WHEN md IS NULL THEN 0
+				 ELSE md
+			END md,
 			CASE WHEN sbi = 'NO' THEN 0
 				 WHEN sbi = 'YES' THEN 1
 				 ELSE sbi -- this is done so that it is easier afterwards to do the calculations of SBI%
