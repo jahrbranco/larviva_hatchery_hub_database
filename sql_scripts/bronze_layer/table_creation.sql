@@ -252,7 +252,7 @@ Once again, some column names had to be changed
 CREATE TABLE bronze.primary_key_master_table
 	(
 	trial_date DATE,
-	tank INT,
+	tank VARCHAR(50),
 	dph INT,
 	treatment VARCHAR(50),
 	trial_code VARCHAR(50),
