@@ -3,11 +3,18 @@ This script creates and alters the STORED PROCEDURE that loads and transforms al
 from the bronze layer tables into the silver layer tables.
 Whenever we want to upload new data, we just need to write'EXEC silver.load_larviva'.
 
-I did not write the loading times of each table as I was getting problems withe the CTEs
+I did not write the loading times of each table as I was getting problems with the CTEs
 =====================================================================================*/
 
 CREATE OR ALTER PROCEDURE silver.load_larviva AS
 BEGIN 
+/*=====================================================================================
+this initial CTEs will be used in the SILVER ALF TABLE, this was the only way I could 
+make it work. The first two CTEs just pivot the tanks from columns into rows. I did two
+CTEs, one for the quantity and another for the type of artemia. The third and fourth CTE
+were just to create the primary_key column with date+time+tank. There might be a better
+way of doing this, but for now we leave it as it is. It works ¯\_(ツ)_/¯
+=====================================================================================*/
 WITH CTE_pivoted_alf_qnty AS( 
 	SELECT
 		feeding_date,
@@ -76,7 +83,7 @@ SELECT
          WHEN type LIKE '%A1%' THEN 'EG'
          WHEN type LIKE '%A0%' THEN 'AF'
          WHEN type IS NULL THEN 'NO ARTEMIA'
-         ELSE 'EG'
+         ELSE 'EG' -- this make sure that we only have EG and AF as artemia types. The reason why the default is EG is bc in a trial with different multigains, we called them names without A1, so the shystem is not able to identify it as EG
 	END artemia_type,
 	quantity
 FROM CTE_alf_master_pivot
@@ -109,11 +116,11 @@ SELECT
 	md,
 	CASE WHEN sbi = 'NO' THEN 0
 		 WHEN sbi = 'YES' THEN 1
-		 ELSE sbi
+		 ELSE sbi -- this is done so that it is easier afterwards to do the calculations of SBI%
 	END sbi,
 	CASE WHEN blf = 'YES' THEN 'BEFORE LF'
 		 WHEN blf = 'NO' THEN 'AFTER LF'
-		 ELSE blf
+		 ELSE blf -- this is done to normalise the data. The old ALF system used YES and NO instead of BEFORE LF and AFTER LF 
 	END blf,
 	leftovers
 FROM bronze.gc_master_table
@@ -154,7 +161,7 @@ INSERT INTO silver.max_master_table(
 SELECT 	
 	CONCAT(feeding_date, SUBSTRING(TRIM(tank),3,len(tank))) AS pk,
 	feeding_date,
-	SUBSTRING(TRIM(tank),3,len(tank)) AS tank,
+	SUBSTRING(TRIM(tank),3,len(tank)) AS tank, -- the tank names in the MAX file are T1 instead of just 1, and so on, so we need to trim the name of the tank
 	desired_feed,
 	extra_amount,
 	CASE WHEN remaining IS NULL THEN 0
@@ -243,6 +250,6 @@ SELECT
 	tray_with_larvae,
 	pooled_wet_weight
 FROM bronze.weight_master_table
-WHERE empty_tray IS NOT NULL AND tray_with_larvae IS NOT NULL
+WHERE empty_tray IS NOT NULL AND tray_with_larvae IS NOT NULL -- in some trials we miss the empty_tray or tray_with_larvae values. This gets rid of those rows
 
 END
