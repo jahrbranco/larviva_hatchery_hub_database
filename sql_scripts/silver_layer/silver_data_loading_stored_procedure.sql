@@ -3,7 +3,8 @@ This script creates and alters the STORED PROCEDURE that loads and transforms al
 from the bronze layer tables into the silver layer tables.
 Whenever we want to upload new data, we just need to write'EXEC silver.load_larviva'.
 
-I did not write the loading times of each table as I was getting problems with the CTEs
+I had a lot of trouble because of the CTEs used in the ALF table, but all I had to do 
+was to add a ; before the WITH clause!
 =====================================================================================*/
 
 CREATE OR ALTER PROCEDURE silver.load_larviva AS
@@ -12,6 +13,9 @@ BEGIN
 
 	BEGIN TRY 
 		SET @silver_start_time = GETDATE();
+		PRINT '
+		
+		';
 		PRINT '======================';
 		PRINT 'Loading Silver Layer';
 		PRINT '======================'
@@ -101,6 +105,8 @@ BEGIN
 
 		SET @end_time = GETDATE();
 		PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
+		PRINT '
+		';
 
 /*============================================
 				GC SILVER TABLE
@@ -146,7 +152,8 @@ BEGIN
 
 		SET @end_time = GETDATE();
 		PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
-
+		PRINT '
+		';
 /*============================================
 				LENGTH SILVER TABLE
 ============================================*/
@@ -172,6 +179,8 @@ BEGIN
 
 		SET @end_time = GETDATE();
 		PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
+		PRINT '
+		';
 
 /*============================================
 				MAX SILVER TABLE
@@ -209,6 +218,8 @@ BEGIN
 
 		SET @end_time = GETDATE();
 		PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
+		PRINT '
+		';
 
 /*============================================
 		MORTALITIES AND SOM SILVER TABLE
@@ -246,6 +257,8 @@ BEGIN
 
 		SET @end_time = GETDATE();
 		PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
+		PRINT '
+		';
 
 /*============================================
 			PRIMARY KEY SILVER TABLE
@@ -277,6 +290,8 @@ BEGIN
 
 		SET @end_time = GETDATE();
 		PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
+		PRINT '
+		';
 
 /*============================================
 				WEIGHT SILVER TABLE
@@ -309,13 +324,18 @@ BEGIN
 
 		SET @end_time = GETDATE();
 		PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
+		PRINT '
+		';
 
 -----------SILVER LAYER LOADING END ----------------------
 
 	SET @silver_end_time = GETDATE();
-		PRINT '======================';
+		PRINT '=======================================================';
 		PRINT 'Total Silver layer loading time :'+ CAST(DATEDIFF(second, @silver_start_time, @silver_end_time) AS NVARCHAR)+' seconds';
-		PRINT '======================';
+		PRINT '=======================================================';
+		PRINT '
+		';
+
 	END TRY
 	BEGIN CATCH -- this part will only run if SQL failed to execute the previous TRY
 		PRINT '!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!';
