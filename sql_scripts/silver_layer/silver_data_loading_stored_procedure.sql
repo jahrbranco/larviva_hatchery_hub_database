@@ -8,248 +8,320 @@ I did not write the loading times of each table as I was getting problems with t
 
 CREATE OR ALTER PROCEDURE silver.load_larviva AS
 BEGIN 
-/*=====================================================================================
-this initial CTEs will be used in the SILVER ALF TABLE, this was the only way I could 
-make it work. The first two CTEs just pivot the tanks from columns into rows. I did two
-CTEs, one for the quantity and another for the type of artemia. The third and fourth CTE
-were just to create the primary_key column with date+time+tank. There might be a better
-way of doing this, but for now we leave it as it is. It works ¯\_(ツ)_/¯
-=====================================================================================*/
-WITH CTE_pivoted_alf_qnty AS( 
-	SELECT
-		feeding_date,
-		feeding_time,
-		SUBSTRING(TRIM(tank),5,len(tank)) AS tank_from_qnt,
-		quantity
-	FROM bronze.alf_master_table
-	UNPIVOT (
-			quantity FOR tank in (qnty1, qnty2, qnty3, qnty4, qnty5, qnty6, qnty7, qnty8, qnty9, qnty10, qnty11, qnty12, qnty13, qnty14, qnty15, qnty16, qnty17, qnty18, qnty19, qnty20, qnty21, qnty22, qnty23, qnty24, qnty25, qnty26, qnty27, qnty28)
-				) AS t )
+	DECLARE @start_time DATETIME, @end_time DATETIME, @silver_start_time DATETIME, @silver_end_time DATETIME; -- this determines the type of data in each variable
 
-, CTE_pivoted_alf_type AS(
-	SELECT
-		feeding_date,
-		feeding_time,
-		SUBSTRING(TRIM(tank),5,len(tank)) AS tank_from_type,
-		type	
-	FROM bronze.alf_master_table
-	UNPIVOT (
-		type FOR tank in (type1, type2, type3, type4, type5, type6, type7, type8, type9, type10, type11, type12, type13, type14, type15, type16, type17, type18, type19, type20, type21, type22, type23, type24, type25, type26, type27, type28)
-			) AS t)
+	BEGIN TRY 
+		SET @silver_start_time = GETDATE();
+		PRINT '======================';
+		PRINT 'Loading Silver Layer';
+		PRINT '======================'
 
-, CTE_pivoted_alf_qnty_pk AS(
-	SELECT
-		CONCAT(feeding_date,feeding_time,tank_from_qnt) AS alf_id,
-		feeding_date,
-		tank_from_qnt,
-		quantity
-	FROM CTE_pivoted_alf_qnty)
+/*============================================
+				ALF SILVER TABLE
+============================================*/
 
-, CTE_pivoted_alf_type_pk AS(
-	SELECT
-		CONCAT(feeding_date,feeding_time,tank_from_type) AS alf_id,
+		SET @start_time = GETDATE(); 
+		PRINT '>> Truncating table: silver.alf_master_table';
+		TRUNCATE TABLE silver.alf_master_table; 
+
+		PRINT '>> Inserting data into: silver.alf_master_table'
+
+		;WITH CTE_pivoted_alf_qnty AS( 
+			SELECT
+				feeding_date,
+				feeding_time,
+				SUBSTRING(TRIM(tank),5,len(tank)) AS tank_from_qnt,
+				quantity
+			FROM bronze.alf_master_table
+			UNPIVOT (
+					quantity FOR tank in (qnty1, qnty2, qnty3, qnty4, qnty5, qnty6, qnty7, qnty8, qnty9, qnty10, qnty11, qnty12, qnty13, qnty14, qnty15, qnty16, qnty17, qnty18, qnty19, qnty20, qnty21, qnty22, qnty23, qnty24, qnty25, qnty26, qnty27, qnty28)
+						) AS t )
+
+		, CTE_pivoted_alf_type AS(
+			SELECT
+				feeding_date,
+				feeding_time,
+				SUBSTRING(TRIM(tank),5,len(tank)) AS tank_from_type,
+				type	
+			FROM bronze.alf_master_table
+			UNPIVOT (
+				type FOR tank in (type1, type2, type3, type4, type5, type6, type7, type8, type9, type10, type11, type12, type13, type14, type15, type16, type17, type18, type19, type20, type21, type22, type23, type24, type25, type26, type27, type28)
+					) AS t)
+
+		, CTE_pivoted_alf_qnty_pk AS(
+			SELECT
+				CONCAT(feeding_date,feeding_time,tank_from_qnt) AS alf_id,
+				feeding_date,
+				tank_from_qnt,
+				quantity
+			FROM CTE_pivoted_alf_qnty)
+
+		, CTE_pivoted_alf_type_pk AS(
+			SELECT
+				CONCAT(feeding_date,feeding_time,tank_from_type) AS alf_id,
+					feeding_date,
+					tank_from_type,
+					type
+			FROM CTE_pivoted_alf_type)
+
+		, CTE_alf_master_pivot AS(
+			SELECT
+				tpk.feeding_date,
+				tpk.tank_from_type,
+				tpk.type,
+				qpk.quantity
+			FROM CTE_pivoted_alf_type_pk AS tpk
+			LEFT JOIN CTE_pivoted_alf_qnty_pk AS qpk
+			ON tpk.alf_id = qpk.alf_id 
+		)
+
+
+
+		INSERT INTO silver.alf_master_table (
+			pk,
+			feeding_date,
+			tank,
+			artemia_type,
+			quantity_per_dose)
+
+		SELECT
+			CONCAT(feeding_date,tank_from_type) AS pk,
 			feeding_date,
 			tank_from_type,
-			type
-	FROM CTE_pivoted_alf_type)
+			CASE
+				 WHEN type LIKE '%A1%' THEN 'EG'
+				 WHEN type LIKE '%A0%' THEN 'AF'
+				 WHEN type IS NULL THEN 'NO ARTEMIA'
+				 ELSE 'EG' -- this make sure that we only have EG and AF as artemia types. The reason why the default is EG is bc in a trial with different multigains, we called them names without A1, so the shystem is not able to identify it as EG
+			END artemia_type,
+			quantity
+		FROM CTE_alf_master_pivot
+		WHERE quantity IS NOT NULL
+		ORDER BY feeding_date,tank_from_type
 
-, CTE_alf_master_pivot AS(
-	SELECT
-		tpk.feeding_date,
-		tpk.tank_from_type,
-		tpk.type,
-		qpk.quantity
-	FROM CTE_pivoted_alf_type_pk AS tpk
-	LEFT JOIN CTE_pivoted_alf_qnty_pk AS qpk
-	ON tpk.alf_id = qpk.alf_id 
-)
-
-/*============================================
-               ALF SILVER TABLE
-============================================*/
-
-INSERT INTO silver.alf_master_table (
-	pk,
-	feeding_date,
-	tank,
-	artemia_type,
-	quantity_per_dose)
-
-SELECT
-	CONCAT(feeding_date,tank_from_type) AS pk,
-	feeding_date,
-	tank_from_type,
-	CASE
-         WHEN type LIKE '%A1%' THEN 'EG'
-         WHEN type LIKE '%A0%' THEN 'AF'
-         WHEN type IS NULL THEN 'NO ARTEMIA'
-         ELSE 'EG' -- this make sure that we only have EG and AF as artemia types. The reason why the default is EG is bc in a trial with different multigains, we called them names without A1, so the shystem is not able to identify it as EG
-	END artemia_type,
-	quantity
-FROM CTE_alf_master_pivot
-WHERE quantity IS NOT NULL
-ORDER BY feeding_date,tank_from_type
+		SET @end_time = GETDATE();
+		PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
 
 /*============================================
-               GC SILVER TABLE
+				GC SILVER TABLE
 ============================================*/
-TRUNCATE TABLE silver.gc_master_table
-INSERT INTO silver.gc_master_table (
-	pk,
-	gc_date,
-	tank,
-	larvae,
-	rot,
-	art,
-	md,
-	sbi,
-	blf,
-	leftovers)
 
-SELECT 
-	CONCAT(gc_date,tank) AS pk,
-	gc_date,
-	tank,
-	larvae,
-	rot,
-	art,
-	md,
-	CASE WHEN sbi = 'NO' THEN 0
-		 WHEN sbi = 'YES' THEN 1
-		 ELSE sbi -- this is done so that it is easier afterwards to do the calculations of SBI%
-	END sbi,
-	CASE WHEN blf = 'YES' THEN 'BEFORE LF'
-		 WHEN blf = 'NO' THEN 'AFTER LF'
-		 ELSE blf -- this is done to normalise the data. The old ALF system used YES and NO instead of BEFORE LF and AFTER LF 
-	END blf,
-	leftovers
-FROM bronze.gc_master_table
-WHERE rot IS NOT NULL OR art IS NOT NULL OR md IS NOT NULL -- The gc file always had 50 rows of larvae, so here we are removing the rows without larvae, i.e, 0 rots, 0 art and 0 md
+		SET @start_time = GETDATE();
+		PRINT '>> Truncating table: silver.gc_master_table';
+		TRUNCATE TABLE silver.gc_master_table;
+
+		PRINT '>> Inserting data into: silver.gc_master_table'
+
+		INSERT INTO silver.gc_master_table (
+			pk,
+			gc_date,
+			tank,
+			larvae,
+			rot,
+			art,
+			md,
+			sbi,
+			blf,
+			leftovers)
+
+		SELECT 
+			CONCAT(gc_date,tank) AS pk,
+			gc_date,
+			tank,
+			larvae,
+			rot,
+			art,
+			md,
+			CASE WHEN sbi = 'NO' THEN 0
+				 WHEN sbi = 'YES' THEN 1
+				 ELSE sbi -- this is done so that it is easier afterwards to do the calculations of SBI%
+			END sbi,
+			CASE WHEN blf = 'YES' THEN 'BEFORE LF'
+				 WHEN blf = 'NO' THEN 'AFTER LF'
+				 ELSE blf -- this is done to normalise the data. The old ALF system used YES and NO instead of BEFORE LF and AFTER LF 
+			END blf,
+			leftovers
+		FROM bronze.gc_master_table
+		WHERE rot IS NOT NULL OR art IS NOT NULL OR md IS NOT NULL -- The gc file always had 50 rows of larvae, so here we are removing the rows without larvae, i.e, 0 rots, 0 art and 0 md
+
+		SET @end_time = GETDATE();
+		PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
 
 /*============================================
-               LENGTH SILVER TABLE
+				LENGTH SILVER TABLE
 ============================================*/
 
-TRUNCATE TABLE silver.length_master_table
-INSERT INTO silver.length_master_table(
-	pk,
-	sampling_date,
-	tank,
-	larvae_length)
+		SET @start_time = GETDATE();
+		PRINT '>> Truncating table: silver.length_master_table';
+		TRUNCATE TABLE silver.length_master_table;
 
-SELECT 
-	CONCAT(sampling_date, tank) AS pk,
-	sampling_date,
-	tank,
-	larvae_length
-FROM bronze.length_master_table
+		PRINT '>> Inserting data into: silver.length_master_table'
+
+		INSERT INTO silver.length_master_table(
+			pk,
+			sampling_date,
+			tank,
+			larvae_length)
+
+		SELECT 
+			CONCAT(sampling_date, tank) AS pk,
+			sampling_date,
+			tank,
+			larvae_length
+		FROM bronze.length_master_table
+
+		SET @end_time = GETDATE();
+		PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
 
 /*============================================
-               MAX SILVER TABLE
+				MAX SILVER TABLE
 ============================================*/
 
-TRUNCATE TABLE silver.max_master_table
-INSERT INTO silver.max_master_table(
-	pk,
-	feeding_date,
-	tank,
-	desired_feed,
-	extra_amount,
-	remaining,
-	fed_by_hand)
+		SET @start_time = GETDATE();
+		PRINT '>> Truncating table: silver.max_master_table';
+		TRUNCATE TABLE silver.max_master_table;
 
-SELECT 	
-	CONCAT(feeding_date, SUBSTRING(TRIM(tank),3,len(tank))) AS pk,
-	feeding_date,
-	SUBSTRING(TRIM(tank),3,len(tank)) AS tank, -- the tank names in the MAX file are T1 instead of just 1, and so on, so we need to trim the name of the tank
-	desired_feed,
-	extra_amount,
-	CASE WHEN remaining IS NULL THEN 0
-		 ELSE remaining
-	END remaining,
-	CASE WHEN fed_by_hand IS NULL THEN 0
-		 ELSE fed_by_hand
-	END fed_by_hand
-FROM bronze.max_master_table
-WHERE on_off = 'ON' AND desired_feed IS NOT NULL AND desired_feed != 0 -- this eliminates the tanks that were not in use
+		PRINT '>> Inserting data into: silver.max_master_table'
+
+		INSERT INTO silver.max_master_table(
+			pk,
+			feeding_date,
+			tank,
+			desired_feed,
+			extra_amount,
+			remaining,
+			fed_by_hand)
+
+		SELECT 	
+			CONCAT(feeding_date, SUBSTRING(TRIM(tank),3,len(tank))) AS pk,
+			feeding_date,
+			SUBSTRING(TRIM(tank),3,len(tank)) AS tank, -- the tank names in the MAX file are T1 instead of just 1, and so on, so we need to trim the name of the tank
+			desired_feed,
+			extra_amount,
+			CASE WHEN remaining IS NULL THEN 0
+				 ELSE remaining
+			END remaining,
+			CASE WHEN fed_by_hand IS NULL THEN 0
+				 ELSE fed_by_hand
+			END fed_by_hand
+		FROM bronze.max_master_table
+		WHERE on_off = 'ON' AND desired_feed IS NOT NULL AND desired_feed != 0 -- this eliminates the tanks that were not in use
+
+		SET @end_time = GETDATE();
+		PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
 
 /*============================================
-       MORTALITIES AND SOM SILVER TABLE
+		MORTALITIES AND SOM SILVER TABLE
 ============================================*/
+	
+		SET @start_time = GETDATE();
+		PRINT '>> Truncating table: silver.morts_som_master_table';
+		TRUNCATE TABLE silver.morts_som_master_table;
 
-TRUNCATE TABLE silver.morts_som_master_table
-INSERT INTO silver.morts_som_master_table(
-	pk,
-	morts_date,
-	tank,
-	deads,
-	alive,
-	sampled,
-	faeces_percentage)
+		PRINT '>> Inserting data into: silver.morts_som_master_table'
+		INSERT INTO silver.morts_som_master_table(
+			pk,
+			morts_date,
+			tank,
+			deads,
+			alive,
+			sampled,
+			faeces_percentage)
 
-SELECT
-	CONCAT(morts_date,tank) AS pk,
-	morts_date,
-	tank,
-	CASE WHEN deads IS NULL THEN 0
-		 ELSE deads
-	END deads,
-	CASE WHEN alive IS NULL THEN 0
-		 ELSE alive
-	END alive,
-	CASE WHEN sampled IS NULL THEN 0
-		 ELSE sampled
-	END sampled,
-	(faeces_percentage * 100) AS faeces_percentage
-FROM bronze.morts_som_master_table
+		SELECT
+			CONCAT(morts_date,tank) AS pk,
+			morts_date,
+			tank,
+			CASE WHEN deads IS NULL THEN 0
+				 ELSE deads
+			END deads,
+			CASE WHEN alive IS NULL THEN 0
+				 ELSE alive
+			END alive,
+			CASE WHEN sampled IS NULL THEN 0
+				 ELSE sampled
+			END sampled,
+			(faeces_percentage * 100) AS faeces_percentage
+		FROM bronze.morts_som_master_table
+
+		SET @end_time = GETDATE();
+		PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
 
 /*============================================
-           PRIMARY KEY SILVER TABLE
+			PRIMARY KEY SILVER TABLE
 ============================================*/
 
-TRUNCATE TABLE silver.primary_key_master_table
-INSERT INTO silver.primary_key_master_table(
-	pk,
-	trial_date,
-	tank,
-	dph,
-	treatment,
-	trial_code,
-	project_code)
+		SET @start_time = GETDATE();
+		PRINT '>> Truncating table: silver.primary_key_master_table';
+		TRUNCATE TABLE silver.primary_key_master_table;
 
-SELECT
-	CONCAT(trial_date, tank) AS pk,
-	trial_date,
-	tank,
-	dph,
-	treatment,
-	trial_code,
-	project_code
-FROM bronze.primary_key_master_table
+		PRINT '>> Inserting data into: silver.primary_key_master_table'
+		INSERT INTO silver.primary_key_master_table(
+			pk,
+			trial_date,
+			tank,
+			dph,
+			treatment,
+			trial_code,
+			project_code)
+
+		SELECT
+			CONCAT(trial_date, tank) AS pk,
+			trial_date,
+			tank,
+			dph,
+			treatment,
+			trial_code,
+			project_code
+		FROM bronze.primary_key_master_table
+
+		SET @end_time = GETDATE();
+		PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
 
 /*============================================
-             WEIGHT SILVER TABLE
+				WEIGHT SILVER TABLE
 ============================================*/
 
-TRUNCATE TABLE silver.weight_master_table
-INSERT INTO silver.weight_master_table(
-	pk,
-	sampling_date,
-	tank,
-	empty_tray,
-	number_of_larvae,
-	tray_with_larvae,
-	pooled_wet_weight)
+		SET @start_time = GETDATE();
+		PRINT '>> Truncating table: silver.weight_master_table';
+		TRUNCATE TABLE silver.weight_master_table;
 
-SELECT
-	CONCAT(sampling_date,tank) AS pk,
-	sampling_date,
-	tank,
-	empty_tray,
-	number_of_larvae,
-	tray_with_larvae,
-	pooled_wet_weight
-FROM bronze.weight_master_table
-WHERE empty_tray IS NOT NULL AND tray_with_larvae IS NOT NULL -- in some trials we miss the empty_tray or tray_with_larvae values. This gets rid of those rows
+		PRINT '>> Inserting data into: silver.weight_master_table'
+		INSERT INTO silver.weight_master_table(
+			pk,
+			sampling_date,
+			tank,
+			empty_tray,
+			number_of_larvae,
+			tray_with_larvae,
+			pooled_wet_weight)
 
+		SELECT
+			CONCAT(sampling_date,tank) AS pk,
+			sampling_date,
+			tank,
+			empty_tray,
+			number_of_larvae,
+			tray_with_larvae,
+			pooled_wet_weight
+		FROM bronze.weight_master_table
+		WHERE empty_tray IS NOT NULL AND tray_with_larvae IS NOT NULL -- in some trials we miss the empty_tray or tray_with_larvae values. This gets rid of those rows
+
+		SET @end_time = GETDATE();
+		PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
+
+-----------SILVER LAYER LOADING END ----------------------
+
+	SET @silver_end_time = GETDATE();
+		PRINT '======================';
+		PRINT 'Total Silver layer loading time :'+ CAST(DATEDIFF(second, @silver_start_time, @silver_end_time) AS NVARCHAR)+' seconds';
+		PRINT '======================';
+	END TRY
+	BEGIN CATCH -- this part will only run if SQL failed to execute the previous TRY
+		PRINT '!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!';
+		PRINT 'ERROR OCCURED DURING LOADING SILVER LAYER';
+		PRINT '!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!';
+		PRINT 'ERROR MESSAGE:' + ERROR_MESSAGE();
+		PRINT 'ERROR NUMBER :' + CAST(ERROR_NUMBER() AS NVARCHAR);
+	END CATCH
 END
