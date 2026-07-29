@@ -252,7 +252,7 @@ Once again, some column names had to be changed
 CREATE TABLE bronze.primary_key_master_table
 	(
 	trial_date DATE,
-	tank VARCHAR(50),
+	tank VARCHAR(50), -- tank needs to be varchar because of the pooled samplings
 	dph INT,
 	treatment VARCHAR(50),
 	trial_code VARCHAR(50),
