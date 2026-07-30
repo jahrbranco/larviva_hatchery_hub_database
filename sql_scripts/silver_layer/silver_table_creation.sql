@@ -99,21 +99,36 @@ GO
 
 
 /*
-MORTALITIES AND SHIT-O-METER MASTER TABLE CREATION
+MORTALITIES AND SHIT-O-METER MASTER TABLES CREATION
 */
-
-DROP TABLE silver.morts_som_master_table
-CREATE TABLE silver.morts_som_master_table
+DROP TABLE silver.morts_master_table
+CREATE TABLE silver.morts_master_table
 	(
 	pk VARCHAR(50),
 	morts_date DATE,
 	tank INT,
 	deads INT,
 	alive INT,
-	sampled INT,
-	faeces_percentage DECIMAL(6,1)
+	sampled INT
 	)
 
+GO
+
+DROP TABLE silver.som_master_table
+CREATE TABLE silver.som_master_table
+	(
+	pk VARCHAR(50),
+	som_date DATE,
+	faeces_percentage DECIMAL (6,3),
+	time1 TIME,
+	dph1 INT,
+	time2 TIME,
+	dph2 INT,
+	time3 TIME,
+	dph3 INT,
+	time4 TIME,
+	dph4 INT
+	)
 GO
 
 
@@ -126,7 +141,7 @@ CREATE TABLE silver.primary_key_master_table
 	(
 	pk VARCHAR(50),
 	trial_date DATE,
-	tank INT,
+	tank VARCHAR(50),
 	dph INT,
 	treatment VARCHAR(50),
 	trial_code VARCHAR(50),
