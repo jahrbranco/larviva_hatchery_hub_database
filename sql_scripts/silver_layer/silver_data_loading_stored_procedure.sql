@@ -228,22 +228,21 @@ BEGIN
 		';
 
 /*============================================
-		MORTALITIES AND SOM SILVER TABLE
+		   MORTALITIES SILVER TABLE
 ============================================*/
 	
 		SET @start_time = GETDATE();
 		PRINT '>> Truncating table: silver.morts_som_master_table';
-		TRUNCATE TABLE silver.morts_som_master_table;
+		TRUNCATE TABLE silver.morts_master_table;
 
 		PRINT '>> Inserting data into: silver.morts_som_master_table'
-		INSERT INTO silver.morts_som_master_table(
+		INSERT INTO silver.morts_master_table(
 			pk,
 			morts_date,
 			tank,
 			deads,
 			alive,
-			sampled,
-			faeces_percentage)
+			sampled)
 
 		SELECT
 			CONCAT(morts_date,tank) AS pk,
@@ -257,8 +256,51 @@ BEGIN
 			END alive,
 			CASE WHEN sampled IS NULL THEN 0
 				 ELSE sampled
-			END sampled,
-			(faeces_percentage * 100) AS faeces_percentage
+			END sampled
+		FROM bronze.morts_som_master_table
+
+		SET @end_time = GETDATE();
+		PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
+		PRINT '
+		';
+
+		
+/*============================================
+		     SOM SILVER TABLE
+============================================*/
+
+		SET @start_time = GETDATE();
+		PRINT '>> Truncating table: silver.som_master_table';
+		TRUNCATE TABLE silver.som_master_table;
+
+		PRINT '>> Inserting data into: silver.som_master_table'
+		INSERT INTO silver.som_master_table(
+			pk,
+			som_date,
+			tank,
+			faeces_percentage,
+			time1,
+			dph1,
+			time2,
+			dph2,
+			time3,
+			dph3,
+			time4,
+			dph4)
+
+		SELECT
+			CONCAT(morts_date,tank) AS pk,
+			morts_date,
+			tank,
+			(faeces_percentage * 100) AS faeces_percentage,
+			time1,
+			dph1,
+			time2,
+			dph2,
+			time3,
+			dph3,
+			time4,
+			dph4
 		FROM bronze.morts_som_master_table
 
 		SET @end_time = GETDATE();
