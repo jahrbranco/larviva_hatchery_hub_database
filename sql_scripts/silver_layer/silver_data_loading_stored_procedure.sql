@@ -30,56 +30,48 @@ BEGIN
 
 		PRINT '>> Inserting data into: silver.alf_master_table'
 
-		;WITH CTE_pivoted_alf_qnty AS( 
-			SELECT
-				feeding_date,
-				feeding_time,
-				SUBSTRING(TRIM(tank),5,len(tank)) AS tank_from_qnt,
-				quantity
-			FROM bronze.alf_master_table
-			UNPIVOT (
-					quantity FOR tank in (qnty1, qnty2, qnty3, qnty4, qnty5, qnty6, qnty7, qnty8, qnty9, qnty10, qnty11, qnty12, qnty13, qnty14, qnty15, qnty16, qnty17, qnty18, qnty19, qnty20, qnty21, qnty22, qnty23, qnty24, qnty25, qnty26, qnty27, qnty28)
-						) AS t )
-
-		, CTE_pivoted_alf_type AS(
-			SELECT
-				feeding_date,
-				feeding_time,
-				SUBSTRING(TRIM(tank),5,len(tank)) AS tank_from_type,
-				type	
-			FROM bronze.alf_master_table
-			UNPIVOT (
-				type FOR tank in (type1, type2, type3, type4, type5, type6, type7, type8, type9, type10, type11, type12, type13, type14, type15, type16, type17, type18, type19, type20, type21, type22, type23, type24, type25, type26, type27, type28)
-					) AS t)
-
-		, CTE_pivoted_alf_qnty_pk AS(
-			SELECT
-				CONCAT(feeding_date,feeding_time,tank_from_qnt) AS alf_id,
-				feeding_date,
-				tank_from_qnt,
-				quantity
-			FROM CTE_pivoted_alf_qnty)
+		;WITH CTE_pivoted_alf_qnty_pk AS( 
+										SELECT
+											CONCAT(feeding_date,feeding_time,tank_from_qnt) AS alf_id,
+											*
+										FROM(
+												SELECT
+													feeding_date,
+													feeding_time,
+													SUBSTRING(TRIM(tank),5,len(tank)) AS tank_from_qnt,
+													quantity
+												FROM bronze.alf_master_table
+												UNPIVOT (
+														quantity FOR tank in (qnty1, qnty2, qnty3, qnty4, qnty5, qnty6, qnty7, qnty8, qnty9, qnty10, qnty11, qnty12, qnty13, qnty14, qnty15, qnty16, qnty17, qnty18, qnty19, qnty20, qnty21, qnty22, qnty23, qnty24, qnty25, qnty26, qnty27, qnty28)
+															) AS t 
+											) AS a) --this CTE pivots the tanks and type of artemia from columns into rows
 
 		, CTE_pivoted_alf_type_pk AS(
-			SELECT
-				CONCAT(feeding_date,feeding_time,tank_from_type) AS alf_id,
-					feeding_date,
-					tank_from_type,
-					type
-			FROM CTE_pivoted_alf_type)
+									SELECT
+										CONCAT(feeding_date,feeding_time,tank_from_type) AS alf_id,
+										*
+									FROM(
+										SELECT
+											feeding_date,
+											feeding_time,
+											SUBSTRING(TRIM(tank),5,len(tank)) AS tank_from_type,
+											type	
+										FROM bronze.alf_master_table
+										UNPIVOT (
+											type FOR tank in (type1, type2, type3, type4, type5, type6, type7, type8, type9, type10, type11, type12, type13, type14, type15, type16, type17, type18, type19, type20, type21, type22, type23, type24, type25, type26, type27, type28)
+												) AS t
+										) AS b) -- this CTE pivots the tanks and amount of artemia from columns into rows
 
 		, CTE_alf_master_pivot AS(
-			SELECT
-				tpk.feeding_date,
-				tpk.tank_from_type,
-				tpk.type,
-				qpk.quantity
-			FROM CTE_pivoted_alf_type_pk AS tpk
-			LEFT JOIN CTE_pivoted_alf_qnty_pk AS qpk
-			ON tpk.alf_id = qpk.alf_id 
-		)
-
-
+									SELECT
+										tpk.feeding_date,
+										tpk.tank_from_type,
+										tpk.type,
+										qpk.quantity
+									FROM CTE_pivoted_alf_type_pk AS tpk
+									LEFT JOIN CTE_pivoted_alf_qnty_pk AS qpk
+									ON tpk.alf_id = qpk.alf_id 
+								 ) -- this CTE connects the amount and types of artemia so that we have one table with all the info
 
 		INSERT INTO silver.alf_master_table (
 			pk,
