@@ -130,7 +130,7 @@ BEGIN
 									UNPIVOT (
 										individual_weight FOR tank IN (f_ind_w1, f_ind_w2, f_ind_w3, f_ind_w4, r_ind_w1, r_ind_w2, r_ind_w3, r_ind_w4)) AS a
 								GROUP BY pk
-											)
+											)-- this CTE does the calculation of the average individual wet weight from sampled ans transferred larvae
 
 		,CTE_final_sampling_with_pk AS(
 										SELECT 
@@ -213,7 +213,7 @@ BEGIN
 			END blf,
 			leftovers
 		FROM bronze.gc_master_table
-		WHERE rot IS NOT NULL OR art IS NOT NULL OR md IS NOT NULL -- The gc file always had 50 rows of larvae, so here we are removing the rows without larvae, i.e, 0 rots, 0 art and 0 md
+		WHERE rot IS NOT NULL OR art IS NOT NULL OR md IS NOT NULL -- The gc file always had 50 rows of larvae, so here we are removing the rows without larvae, i.e, rows with NULL rots, NULL art and NULL md
 
 		SET @end_time = GETDATE();
 		PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
