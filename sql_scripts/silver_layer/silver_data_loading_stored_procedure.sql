@@ -109,6 +109,73 @@ BEGIN
 		';
 
 /*============================================
+		  FINAL SAMPLING SILVER TABLE
+============================================*/
+
+		SET @start_time = GETDATE(); 
+		PRINT '>> Truncating table: silver.final_sampling_master_table';
+		TRUNCATE TABLE silver.final_sampling_master_table; 
+
+		PRINT '>> Inserting data into: silver.final_sampling_master_table'
+		;WITH CTE_final_individual_weight AS(	
+									 SELECT
+										pk,
+										AVG(CAST(individual_weight AS DECIMAL(10,6))) as avg_ind_weight
+									 FROM(	
+										SELECT
+											CONCAT(final_date,tank) AS pk,
+											final_date,
+											tank AS tank_from_final,
+											fweight1/number1 AS f_ind_w1,
+											fweight2/number2 AS f_ind_w2,
+											fweight3/number3 AS f_ind_w3,
+											fweight4/number4 AS f_ind_w4,
+											rweight1/rnumber1 AS r_ind_w1,
+											rweight2/rnumber2 AS r_ind_w2,
+											rweight3/rnumber3 AS r_ind_w3,
+											rweight4/rnumber4 AS r_ind_w4
+										FROM bronze.final_sampling_master_table) as t
+									UNPIVOT (
+										individual_weight FOR tank IN (f_ind_w1, f_ind_w2, f_ind_w3, f_ind_w4, r_ind_w1, r_ind_w2, r_ind_w3, r_ind_w4)) AS a
+								GROUP BY pk
+											)
+
+		,CTE_final_sampling_with_pk AS(
+										SELECT 
+											CONCAT(final_date,tank) AS pk,
+											*
+										FROM bronze.final_sampling_master_table)
+
+
+		INSERT INTO silver.final_sampling_master_table(
+			pk,
+			final_date,
+			tank,
+			sampled_larvae,
+			avg_ind_weight,
+			killed_biomass,
+			transferred_biomass,
+			initial_larvae
+			)
+
+		SELECT
+			fpk.pk,
+			fpk.final_date,
+			fpk.tank,
+			fpk.number1+fpk.number2+fpk.number3+fpk.number4 AS sampled_larvae,
+			ipk.avg_ind_weight,
+			fpk.killed_biomass,
+			fpk.transferred_biomass,
+			fpk.initial_larvae	
+		FROM CTE_final_sampling_with_pk AS fpk
+		LEFT JOIN CTE_final_individual_weight AS ipk
+		ON fpk.pk = ipk.pk
+
+		SET @end_time = GETDATE();
+		PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
+		PRINT '
+		';
+/*============================================
 				GC SILVER TABLE
 ============================================*/
 
