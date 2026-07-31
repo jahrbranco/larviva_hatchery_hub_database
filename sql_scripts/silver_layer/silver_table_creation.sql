@@ -35,9 +35,9 @@ CREATE TABLE silver.final_sampling_master_table(
 	final_date DATE,
 	tank INT,
 	sampled_larvae INT,
-	avg_ind_weight DECIMAL(10,3),
+	avg_ind_weight DECIMAL(10,6),
 	killed_biomass DECIMAL(10,3),
-	transferred_biomacc DECIMAL(10,3),
+	transferred_biomass DECIMAL(10,6),
 	initial_larvae DECIMAL(10,3)
 	)
 
