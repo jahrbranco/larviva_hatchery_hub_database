@@ -26,6 +26,23 @@ CREATE TABLE silver.alf_master_table
 
 GO
 
+/*
+FINAL SAMPLING MASTER TABLE CREATION
+*/
+DROP TABLE silver.final_sampling_master_table
+CREATE TABLE silver.final_sampling_master_table(
+	pk VARCHAR(50),
+	final_date DATE,
+	tank INT,
+	sampled_larvae INT,
+	avg_ind_weight DECIMAL(10,3),
+	killed_biomass DECIMAL(10,3),
+	transferred_biomacc DECIMAL(10,3),
+	initial_larvae DECIMAL(10,3)
+	)
+
+GO
+
 
 /*
 GC MASTER TABLE CREATION
