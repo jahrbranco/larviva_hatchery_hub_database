@@ -258,3 +258,35 @@ CREATE TABLE bronze.primary_key_master_table
 	trial_code VARCHAR(50),
 	project_code VARCHAR(50)
 	)
+
+/*
+FINAL SAMPLING MASTER TABLE CREATION
+
+Once again, some column names had to be changed
+*/
+	
+CREATE TABLE bronze.final_sampling_master_table(
+		final_date DATE,
+		tank INT,
+		fweight1 DECIMAL(10,3),
+		number1 INT,
+		fweight2 DECIMAL(10,3),
+		number2 INT,
+		fweight3 DECIMAL(10,3),
+		number3 INT,
+		fweight4 DECIMAL(10,3),
+		number4 INT,
+		killed_biomass DECIMAL(10,3),
+		transferred_biomass DECIMAL(10,3),
+		initial_larvae DECIMAL(10,3),
+		ww_w_moist DECIMAL(10,3),
+		ww_wo_moist DECIMAL(10,3),
+		rweight1 DECIMAL(10,3),
+		rnumber1 INT,
+		rweight2 DECIMAL(10,3),
+		rnumber2 INT,
+		rweight3 DECIMAL(10,3),
+		rnumber3 INT,
+		rweight4 DECIMAL(10,3),
+		rnumber4 INT
+		)
