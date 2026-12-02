@@ -2,7 +2,7 @@
 This script creates the STORED PROCEDURE that loads all data into the respective tables.
 Whenever we want to upload new data, we just need to write'EXEC bronze.load_larviva'.
 
-It is important that the csv files used follow this rules:
+It is important that the csv files used follow these rules:
 -Have american date format
 -Dots '.' instead of commas ',' to separate the decimals
 -In columns that have time, the hours, minutes and seconds need to be separated by ':'
