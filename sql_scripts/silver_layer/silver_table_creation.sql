@@ -35,12 +35,28 @@ CREATE TABLE silver.final_sampling_master_table(
 	pk VARCHAR(50),
 	final_date DATE,
 	tank INT,
-	sampled_larvae INT,
-	avg_ind_weight DECIMAL(10,6),
-	killed_biomass DECIMAL(10,3),
-	transferred_biomass DECIMAL(10,6),
-	initial_larvae DECIMAL(10,3)
-	)
+	pooled_weight_1_g DECIMAL(10,3),
+	pooled_number_1 INT,
+	pooled_weight_2_g DECIMAL(10,3),
+	pooled_number_2 INT,
+	pooled_weight_3_g DECIMAL(10,3),
+	pooled_number_3 INT,
+	pooled_weight_4_g DECIMAL(10,3),
+	pooled_number_4 INT,
+	killed_biomass_g DECIMAL(10,3),
+	transferred_biomass_g DECIMAL(10,3),
+	initial_larvae DECIMAL(10,3),
+	ww_w_moist_g DECIMAL(10,3),
+	ww_wo_moist_g DECIMAL(10,3),
+	pooled_transferred_weight_1_g DECIMAL(10,3),
+	pooled_transferred_number_1 INT,
+	pooled_transferred_weight_2_g DECIMAL(10,3),
+	pooled_transferred_number_2 INT,
+	pooled_transferred_weight_3_g DECIMAL(10,3),
+	pooled_transferred_number_3 INT,
+	pooled_transferred_weight_4_g DECIMAL(10,3),
+	pooled_transferred_number_4 INT
+		)
 
 GO
 
