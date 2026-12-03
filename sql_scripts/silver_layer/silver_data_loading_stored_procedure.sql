@@ -7,7 +7,7 @@ I had a lot of trouble because of the CTEs used in the ALF table, but all I had 
 was to add a ; before the WITH clause!
 =====================================================================================*/
 
-CREATE OR ALTER PROCEDURE silver.load_larviva AS
+ALTER   PROCEDURE [silver].[load_larviva] AS
 BEGIN 
 	DECLARE @start_time DATETIME, @end_time DATETIME, @silver_start_time DATETIME, @silver_end_time DATETIME; -- this determines the type of data in each variable
 
@@ -65,8 +65,8 @@ BEGIN
 		, CTE_alf_master_pivot AS(
 									SELECT
 										tpk.feeding_date,
-										tpk.tank_from_type,
 										tpk.feeding_time,
+										tpk.tank_from_type,
 										tpk.type,
 										qpk.quantity
 									FROM CTE_pivoted_alf_type_pk AS tpk
@@ -112,59 +112,59 @@ BEGIN
 		TRUNCATE TABLE silver.final_sampling_master_table; 
 
 		PRINT '>> Inserting data into: silver.final_sampling_master_table'
-		;WITH CTE_final_individual_weight AS(	
-									 SELECT
-										pk,
-										AVG(CAST(individual_weight AS DECIMAL(10,6))) as avg_ind_weight
-									 FROM(	
-										SELECT
-											CONCAT(final_date,tank) AS pk,
-											final_date,
-											tank AS tank_from_final,
-											fweight1/number1 AS f_ind_w1,
-											fweight2/number2 AS f_ind_w2,
-											fweight3/number3 AS f_ind_w3,
-											fweight4/number4 AS f_ind_w4,
-											rweight1/rnumber1 AS r_ind_w1,
-											rweight2/rnumber2 AS r_ind_w2,
-											rweight3/rnumber3 AS r_ind_w3,
-											rweight4/rnumber4 AS r_ind_w4
-										FROM bronze.final_sampling_master_table) as t
-									UNPIVOT (
-										individual_weight FOR tank IN (f_ind_w1, f_ind_w2, f_ind_w3, f_ind_w4, r_ind_w1, r_ind_w2, r_ind_w3, r_ind_w4)) AS a
-								GROUP BY pk
-											)-- this CTE does the calculation of the average individual wet weight from sampled ans transferred larvae
-
-		,CTE_final_sampling_with_pk AS(
-										SELECT 
-											CONCAT(final_date,tank) AS pk,
-											*
-										FROM bronze.final_sampling_master_table)
-
-
+		
 		INSERT INTO silver.final_sampling_master_table(
-			pk,
+			pk ,
 			final_date,
 			tank,
-			sampled_larvae,
-			avg_ind_weight,
-			killed_biomass,
-			transferred_biomass,
-			initial_larvae
-			)
+			pooled_weight_1_g,
+			pooled_number_1,
+			pooled_weight_2_g,
+			pooled_number_2,
+			pooled_weight_3_g,
+			pooled_number_3,
+			pooled_weight_4_g,
+			pooled_number_4,
+			killed_biomass_g,
+			transferred_biomass_g,
+			initial_larvae,
+			wetweight_w_moist_g,
+			wetweight_wout_moist_g,
+			pooled_transferred_weight_1_g,
+			pooled_transferred_number_1,
+			pooled_transferred_weight_2_g,
+			pooled_transferred_number_2,
+			pooled_transferred_weight_3_g,
+			pooled_transferred_number_3,
+			pooled_transferred_weight_4_g,
+			pooled_transferred_number_4)
 
 		SELECT
-			fpk.pk,
-			fpk.final_date,
-			fpk.tank,
-			fpk.number1+fpk.number2+fpk.number3+fpk.number4 AS sampled_larvae,
-			ipk.avg_ind_weight,
-			fpk.killed_biomass,
-			fpk.transferred_biomass,
-			fpk.initial_larvae	
-		FROM CTE_final_sampling_with_pk AS fpk
-		LEFT JOIN CTE_final_individual_weight AS ipk
-		ON fpk.pk = ipk.pk
+			CONCAT(final_date,tank) AS pk,
+			final_date,
+			tank,
+			fweight1 AS pooled_weight_1_g,
+			number1 AS pooled_number_1,
+			fweight2 AS pooled_weight_2_g,
+			number2 AS pooled_number_2,
+			fweight3 AS pooled_weight_3_g,
+			number3 AS pooled_number_3,
+			fweight4 AS pooled_weight_4_g,
+			number4 AS pooled_number_4,
+			killed_biomass AS killed_biomass_g,
+			transferred_biomass AS transferred_biomass_g,
+			initial_larvae,
+			ww_w_moist AS wetweight_w_moist_g,
+			ww_wo_moist AS wetweight_wout_moist_g,
+			rweight1 AS pooled_transferred_weight_1_g,
+			rnumber1 AS pooled_transferred_number_1,
+			rweight2 AS pooled_transferred_weight_2_g,
+			rnumber2 AS pooled_transferred_number_2,
+			rweight3 AS pooled_transferred_weight_3_g,
+			rnumber3 AS pooled_transferred_number_3,
+			rweight4 AS pooled_transferred_weight_4_g,
+			rnumber4 AS pooled_transferred_number_4
+		FROM bronze.final_sampling_master_table
 
 		SET @end_time = GETDATE();
 		PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
@@ -216,7 +216,7 @@ BEGIN
 			END blf,
 			leftovers
 		FROM bronze.gc_master_table
-		WHERE rot IS NOT NULL OR art IS NOT NULL OR md IS NOT NULL -- The gc file always had 50 rows of larvae, so here we are removing the rows without larvae, i.e, rows with NULL rots, NULL art and NULL md
+		WHERE rot IS NOT NULL OR art IS NOT NULL OR md IS NOT NULL -- The gc file always had 50 rows of larvae, so here we are removing the rows without larvae, i.e, 0 rots, 0 art and 0 md
 
 		SET @end_time = GETDATE();
 		PRINT 'Load duration: ' + CAST(DATEDIFF(second, @start_time, @end_time) AS NVARCHAR)+' seconds';
@@ -273,14 +273,18 @@ BEGIN
 			CONCAT(feeding_date, SUBSTRING(TRIM(tank),3,len(tank))) AS pk,
 			feeding_date,
 			SUBSTRING(TRIM(tank),3,len(tank)) AS tank, -- the tank names in the MAX file are T1 instead of just 1, and so on, so we need to trim the name of the tank
-			desired_feed,
-			extra_amount,
+			CASE WHEN desired_feed IS NULL THEN 0
+				 ELSE desired_feed
+				 END desired_feed,
+			CASE WHEN extra_amount IS NULL THEN 0
+				 ELSE extra_amount
+				 END extra_amount,
 			CASE WHEN remaining IS NULL THEN 0
 				 ELSE remaining
-			END remaining,
+				 END remaining,
 			CASE WHEN fed_by_hand IS NULL THEN 0
 				 ELSE fed_by_hand
-			END fed_by_hand
+				 END fed_by_hand
 		FROM bronze.max_master_table
 		WHERE on_off = 'ON' AND desired_feed IS NOT NULL AND desired_feed != 0 -- this eliminates the tanks that were not in use
 
