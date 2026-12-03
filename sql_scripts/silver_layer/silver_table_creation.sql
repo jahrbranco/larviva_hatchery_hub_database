@@ -162,6 +162,6 @@ CREATE TABLE silver.primary_key_master_table
 	tank VARCHAR(50),
 	dph INT,
 	treatment VARCHAR(50),
-	trial_code VARCHAR(50),
+	trial_alias VARCHAR(50),
 	project_code VARCHAR(50)
 	)
