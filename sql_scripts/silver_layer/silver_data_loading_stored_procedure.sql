@@ -66,6 +66,7 @@ BEGIN
 									SELECT
 										tpk.feeding_date,
 										tpk.tank_from_type,
+										tpk.feeding_time,
 										tpk.type,
 										qpk.quantity
 									FROM CTE_pivoted_alf_type_pk AS tpk
@@ -76,6 +77,7 @@ BEGIN
 		INSERT INTO silver.alf_master_table (
 			pk,
 			feeding_date,
+			feeding_time,
 			tank,
 			artemia_type,
 			quantity_per_dose)
@@ -83,6 +85,7 @@ BEGIN
 		SELECT
 			CONCAT(feeding_date,tank_from_type) AS pk,
 			feeding_date,
+			feeding_time,
 			tank_from_type,
 			CASE
 				 WHEN type LIKE '%A1%' THEN 'EG'
