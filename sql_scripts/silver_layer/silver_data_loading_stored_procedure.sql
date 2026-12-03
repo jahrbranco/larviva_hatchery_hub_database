@@ -385,7 +385,7 @@ BEGIN
 			tank,
 			dph,
 			treatment,
-			trial_code,
+			trial_alias,
 			project_code)
 
 		SELECT
