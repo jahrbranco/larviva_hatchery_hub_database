@@ -21,7 +21,7 @@ CREATE TABLE silver.alf_master_table
 	feeding_date DATE,
 	feeding_time TIME,
 	tank VARCHAR(50),
-	artemia_type VARCHAR(50),
+	life_feed_type VARCHAR(50),
 	quantity_per_dose DECIMAL(25,3)
 	)
 
