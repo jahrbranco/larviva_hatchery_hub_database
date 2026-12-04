@@ -79,7 +79,7 @@ BEGIN
 			feeding_date,
 			feeding_time,
 			tank,
-			artemia_type,
+			life_feed_type,
 			quantity_per_dose)
 
 		SELECT
@@ -91,7 +91,9 @@ BEGIN
 				 WHEN type LIKE '%A1%' THEN 'EG'
 				 WHEN type LIKE '%A0%' THEN 'AF'
 				 WHEN type IS NULL THEN 'NO ARTEMIA'
-				 ELSE 'EG' -- this make sure that we only have EG and AF as artemia types. The reason why the default is EG is bc in a trial with different multigains, we called them names without A1, so the shystem is not able to identify it as EG
+				 WHEN type LIKE '%ROTI%' THEN 'ROT'
+				 WHEN type LIKE '%ALG%' THEN 'ALGAE'
+				 ELSE 'EG' -- this make sure that we only have EG and AF as artemia types. The reason why the default is EG is bc in a trial with different multigains, we called them names without A1, so the system is not able to identify it as EG
 			END artemia_type,
 			quantity
 		FROM CTE_alf_master_pivot
@@ -128,8 +130,8 @@ BEGIN
 			killed_biomass_g,
 			transferred_biomass_g,
 			initial_larvae,
-			wetweight_w_moist_g,
-			wetweight_wout_moist_g,
+			ww_w_moist_g,
+			ww_wo_moist_g,
 			pooled_transferred_weight_1_g,
 			pooled_transferred_number_1,
 			pooled_transferred_weight_2_g,
