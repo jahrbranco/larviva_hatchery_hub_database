@@ -153,6 +153,7 @@ CREATE TABLE silver.som_master_table
 	(
 	pk VARCHAR(50),
 	som_date DATE,
+	tank INT,
 	faeces_percentage DECIMAL (6,3),
 	time1 TIME,
 	dph1 INT,
